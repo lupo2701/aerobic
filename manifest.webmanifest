@@ -1,0 +1,10 @@
+{
+  "name": "Aerobic",
+  "short_name": "Aerobic",
+  "lang": "de",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFB020",
+  "theme_color": "#FFB020",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

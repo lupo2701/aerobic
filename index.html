@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aerobic: 3 Lieder, 15 Übungen</title>
+<meta name="theme-color" content="#FFB020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&display=swap">
+<style>
+:root{--ink:#21122B;--cream:#FFF8EA;--bg:#FFB020;--foot:112px}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:500 19px/1.3 "Barlow Condensed","Arial Narrow",Arial,sans-serif;transition:background .4s;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--cream);outline-offset:2px}
+main{max-width:980px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px calc(var(--foot) + 18px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(56px,17vw,120px);line-height:.86;font-weight:800;letter-spacing:-.015em}
+.big{display:block;width:100%;min-height:68px;background:var(--ink);color:var(--cream);font-size:30px;font-weight:800;border-radius:14px;margin:20px 0}
+.opts{display:grid;gap:10px;margin-bottom:26px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}
+.seg{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{min-width:52px;min-height:44px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.songs{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+.song{background:var(--c);border:2px solid var(--ink);border-radius:14px;padding:16px}
+.song h2{font-size:28px;line-height:1.05}
+.song ol{padding-left:22px;margin-top:10px}
+.song li{padding:3px 0}
+.edit summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+.edit summary::-webkit-details-marker{display:none}
+.edit p{margin:8px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.btns button,.btns label{flex:1 1 auto;min-width:56px;min-height:48px;border:2px solid var(--ink);border-radius:10px;font-weight:700;padding:0 10px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.btns .hit{background:var(--ink);color:var(--cream);font-size:24px;min-height:64px}
+.btns label:focus-within{outline:4px solid var(--cream)}
+.btns input{position:absolute;opacity:0;width:1px;height:1px}
+.pos{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.pos.flash{background:var(--ink);color:var(--cream)}
+.warn{background:var(--cream);border-radius:8px;padding:8px 10px}
+#play.drop .fig{background:var(--cream);border-radius:20px}
+/* Training */
+#play{height:100dvh;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.bar{display:flex;gap:6px}
+.bar i{flex:1;height:10px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.bar b{display:block;height:100%;width:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
+.top{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.top button{text-decoration:underline;min-height:44px;margin:-10px 0;padding:0 4px}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column}
+.fig{flex:1;min-height:0;position:relative}
+.fig svg{width:100%;height:100%;display:block}
+#sec{position:absolute;right:0;top:0;font-size:clamp(76px,24vw,170px);line-height:.8;font-weight:800;font-variant-numeric:tabular-nums}
+.info{min-height:148px}
+#name{font-size:clamp(34px,9.6vw,64px);line-height:.95;font-weight:800;text-wrap:balance}
+#hint{margin-top:6px;font-size:21px}
+.count{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.count span{text-align:center;font-weight:800;font-size:22px;border:2px solid var(--ink);border-radius:8px;line-height:32px}
+.count span.on{background:var(--ink);color:var(--cream)}
+#next{font-weight:700;min-height:25px}
+.ctl{display:grid;grid-template-columns:1fr 2fr 1fr 1fr;gap:8px}
+.ctl button{min-height:56px;border:2px solid var(--ink);border-radius:12px;font-weight:700;font-size:20px}
+.ctl #pause{background:var(--ink);color:var(--cream);font-size:24px}
+#msg{background:var(--cream);border-radius:12px;padding:12px 14px}
+#msg button{display:block;font-weight:700;text-decoration:underline;min-height:44px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding:10px 12px calc(10px + env(safe-area-inset-bottom));color:var(--cream)}
+footer>div{max-width:760px;margin:auto;height:80px}
+@media (orientation:landscape) and (max-height:620px){
+ #play{display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:auto auto 1fr;gap:5px 18px;padding-top:8px}
+ #play>*{grid-column:2}.stage{display:contents}.fig{grid-column:1;grid-row:1/span 7}
+ .info{min-height:0;grid-column:2}#name{font-size:27px}#hint{font-size:17px;margin:0}
+ .top button{margin:-12px 0}.ctl button{min-height:44px}#sec{font-size:80px}.count span{line-height:20px;font-size:16px}
+ #next{font-size:16px;min-height:20px}#msg{position:absolute;left:18px;width:42%;padding:8px 12px}
+}
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Aerobic</h1>
+  <p id="sum" style="font-size:24px;margin-top:10px"></p>
+  <button class="big" id="start">Los geht’s</button>
+  <div class="opts">
+    <div class="row"><span>Sekunden pro Übung</span><div class="seg" id="secs"><button>10</button><button>15</button><button>20</button></div></div>
+    <div class="row"><span>Übungen ansagen</span><div class="seg" id="voice"><button>An</button><button>Aus</button></div></div>
+  </div>
+  <div class="songs" id="songs"></div>
+</main>
+
+<main id="play" hidden>
+  <div class="top"><span id="track"></span><button id="quit">Beenden</button></div>
+  <div class="bar" id="bar"></div>
+  <div class="stage">
+    <div class="fig"><svg id="svg" viewBox="0 0 200 200" aria-hidden="true"></svg><div id="sec"></div></div>
+    <div class="info"><div id="name" aria-live="polite"></div><div id="hint"></div></div>
+  </div>
+  <div id="msg" hidden></div>
+  <div class="count" id="count"></div>
+  <div id="next"></div>
+  <div class="ctl"><button id="prev">Zurück</button><button id="pause">Pause</button><button id="skip">Weiter</button><button id="tap">Tap</button></div>
+</main>
+
+<main id="done" hidden>
+  <h1>Geschafft!</h1>
+  <p style="font-size:24px;margin-top:14px">3 Lieder, 15 Übungen. Trink was und dehn dich kurz.</p>
+  <button class="big" id="again">Nochmal</button>
+</main>
+
+<footer><div><div id="embed">Spotify wird geladen …</div></div></footer>
+
+<script>
+"use strict";
+/* ---------- Posen: Ziele für Hals, Hüfte, Hände, Füße; Ellbogen und Knie werden berechnet ----------
+   l = links im Bild (spiegelbildlich zu dir). b = Beugerichtung [Arm l, Arm r, Bein l, Bein r], 0 = gerade */
+const P=(n,h,lh,rh,lf,rf,b=[1,-1,-1,1],x={})=>({n,h,lh,rh,lf,rf,b,...x});
+const mir=p=>{const m=a=>[200-a[0],a[1]],b=p.b;
+  return{...p,n:m(p.n),h:m(p.h),lh:m(p.rh),rh:m(p.lh),lf:m(p.rf),rf:m(p.lf),b:[-b[1],-b[0],-b[3],-b[2]]}};
+const S=[-1,-1,1,1]; // Seitenansicht, Blick nach rechts
+const both=(...a)=>[...a,...a.map(mir)];
+
+const rope1=P([100,64],[100,112],[66,112],[134,112],[96,184],[116,152],[-1,1,-1,1]);
+const rope2=P([100,52],[100,100],[66,102],[134,102],[95,170],[108,164],[-1,1,-1,1]);
+const jackIn=P([100,64],[100,112],[72,108],[128,108],[92,184],[108,184]);
+const jackSide=P([100,66],[100,114],[38,66],[162,66],[66,182],[134,182]);
+const jackFront=P([100,66],[100,114],[88,84],[112,84],[66,182],[134,182],[0,0,-1,1]);
+const guardS=P([102,64],[98,112],[122,64],[126,72],[92,184],[110,184],S);
+const heel=P([102,64],[98,112],[112,16],[124,74],[66,132],[100,184],S);
+const kneeL=P([100,64],[102,112],[80,68],[52,60],[72,146],[106,184],[1,1,-1,-1]);
+const kneeR0=P([100,64],[102,112],[78,72],[82,62],[94,184],[110,184],[1,1,-1,-1]);
+const box=x=>P([100+x,70],[100+x*.7,118],[90+x*1.3,58],[114+x*1.3,58],[70,184],[130,184],[-1,1,-1,1]);
+const high=P([102,60],[99,108],[122,66],[90,100],[116,146],[97,183],S);
+const highB=P([102,60],[99,108],[90,100],[122,66],[97,183],[116,146],S);
+const latIn=P([100,64],[100,112],[70,24],[130,24],[92,184],[108,184]);
+const latOut=P([100,66],[100,114],[66,58],[134,58],[66,182],[134,182]);
+const latHop=P([100,54],[100,102],[70,14],[130,14],[92,172],[108,172]);
+const skate=P([76,82],[80,124],[34,104],[62,132],[66,184],[34,176],[1,-1,-1,1]);
+const skateM=P([100,66],[100,114],[74,100],[126,100],[86,176],[114,176]);
+const up=P([154,131],[110,150],[156,181],[159,181],[40,180],[43,180],S);
+const down=P([154,162],[110,162],[156,181],[159,181],[40,180],[43,180],S);
+const toe=P([98,160],[80,116],[50,172],[144,182],[40,180],[43,180],[1,-1,1,1]);
+const toe2={...toe,lh:toe.rh,rh:toe.lh,b:[-1,1,1,1]};
+const sw1=P([142,164],[96,172],[190,174],[186,142],[24,150],[22,176],[0,0,0,0]);
+const sw2={...sw1,lh:sw1.rh,rh:sw1.lh,lf:sw1.rf,rf:sw1.lf};
+const L1=P([64,170],[112,174],[88,150],[90,152],[108,99],[112,99],[-1,-1,0,0]);
+const L2=P([72,150],[112,174],[106,114],[109,117],[108,99],[112,99],[0,0,0,0]);
+const mc1=P([154,131],[110,146],[156,181],[159,181],[114,174],[40,180],S);
+const mc2={...mc1,lf:mc1.rf,rf:mc1.lf};
+const hopS=P([100,64],[100,112],[84,76],[116,76],[92,184],[108,184]);
+const hopA=P([100,52],[100,100],[84,64],[116,64],[92,172],[108,172]);
+const kneeX=P([100,62],[100,110],[84,76],[54,62],[74,142],[108,184],[1,-1,-1,1]);
+const kickX=P([103,63],[102,110],[88,76],[54,62],[30,104],[110,184],[1,-1,-1,1]);
+const reach=P([76,80],[74,126],[34,44],[52,38],[46,184],[142,184],[1,1,-1,1]);
+const pull=P([94,80],[96,126],[74,86],[118,86],[62,184],[138,184],[1,-1,-1,1]);
+const skip1=P([102,58],[99,106],[122,70],[88,100],[112,154],[96,183],S);
+const skip2=P([102,58],[99,106],[88,100],[122,70],[96,183],[112,154],S);
+const squat=P([112,102],[84,142],[150,108],[153,112],[100,184],[106,184],S);
+const jump=P([102,36],[98,84],[86,82],[90,84],[92,158],[100,158],S);
+
+/* parts: [Hinweis, Posenfolge, Zählzeiten pro Pose]; every = Zählzeiten bis zum Wechsel */
+const EX=[
+ {n:"Springseil einbeinig",h:"Links und rechts im Wechsel",rope:1,parts:[["",[rope1,rope2,mir(rope1),mir(rope2)],.5]]},
+ {n:"Hampelmänner",h:"Arme abwechselnd zur Seite und nach vorne",parts:[["",[jackIn,jackSide,jackIn,jackFront],1]]},
+ {n:"Heel to bum",h:"Ferse zum Po, Punch nach oben mit der gleichen Seite",side:1,parts:[["",[heel,guardS,{...heel,lh:heel.rh,rh:heel.lh,lf:heel.rf,rf:heel.lf},guardS],1]]},
+ {n:"Linkes Knie, rechter Punch",h:"Punch nach links",parts:[["",[kneeR0,kneeL],1]]},
+ {n:"Rechtes Knie, linker Punch",h:"Punch nach rechts",parts:[["",[mir(kneeR0),mir(kneeL)],1]]},
+
+ {n:"Box Defense und High Knees",say:"Box Defense, dann High Knees",every:8,parts:[["Deckung hoch und wippen (8)",[box(-14),box(14)],1],["High Knees (8)",[high,highB],1]]},
+ {n:"Hampelmänner mit Lat Pulls",h:"Mit Zwischensprung, Arme out & in",parts:[["",[latIn,latOut,latIn,latHop],1]]},
+ {n:"Skater",h:"Weit von Seite zu Seite springen",parts:[["",both(skate,skateM),1]]},
+ {n:"Liegestütz und Toe Touch",h:"Ein Liegestütz, dann Hand zum gegenüberliegenden Fuß",side:1,parts:[["",[up,down,up,toe,up,down,up,toe2],1]]},
+ {n:"Schwimmer",h:"Bauchlage, Arm und Bein diagonal heben",side:1,parts:[["",[sw1,sw2],1]]},
+
+ {n:"L-Base",h:"Beine senkrecht hoch, Fußgelenke berühren",side:1,parts:[["",[L1,L2],1]]},
+ {n:"Mountain Climber",h:"Knie im Wechsel zur Brust",side:1,parts:[["",[mc1,mc2],1]]},
+ {n:"Knie hoch, dann mit Kick",say:"Knie hoch mit Punch, danach mit Kick",half:1,parts:[["Zwischenhüpfer, Arme across (Punch)",both(kneeX,hopS),1],["Jetzt mit Kick!",both(kickX,hopS),1]]},
+ {n:"Sidesteps",h:"Beine gebeugt, weite Schritte, Arme reach & pull",parts:[["",both(reach,pull),1]]},
+ {n:"Skippings und Squat Jumps",say:"Skippings, dann zwei Squat Jumps",side:1,every:8,parts:[["Skippings (8)",[skip1,skip2],.5],["2 Squat Jumps (8)",[guardS,squat,jump,squat],1]]}
+];
+const SONGS=[
+ {t:"The Magic Key",a:"Trinix, One-T",uri:"spotify:track:6vHkJ4L8gqCwedvhXkSCsa",c:"#FFB020",bpm:128},
+ {t:"Far From Home",a:"Timmy Trumpet, Vini Vici, Omiki",uri:"spotify:track:4u5gUi7D1SJy8vcn4eWhWb",c:"#FF7A86",bpm:128},
+ {t:"Everytime We Touch (Hardwell & Maurice West Remix)",a:"Cascada, Maurice West",uri:"spotify:track:18rHGxr6QDiPieSTo7cUGL",c:"#55CDB4",bpm:128}
+];
+const PER=5;
+
+/* ---------- Hilfen ---------- */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem("aerobic."+k))??d}catch{return d}},set(k,v){try{localStorage.setItem("aerobic."+k,JSON.stringify(v))}catch{}}};
+let secs=store.get("secs",15),voice=store.get("voice",true);
+SONGS.forEach((s,i)=>{s.bpm=store.get("bpm"+i,s.bpm);s.drop=store.get("drop"+i,null);s.at=store.get("at"+i,2)});
+
+/* ---------- Figur ---------- */
+const lerp=(a,b,t)=>a+(b-a)*t,l2=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
+const mix=(p,q,t)=>({n:l2(p.n,q.n,t),h:l2(p.h,q.h,t),lh:l2(p.lh,q.lh,t),rh:l2(p.rh,q.rh,t),lf:l2(p.lf,q.lf,t),rf:l2(p.rf,q.rf,t),b:p.b.map((v,i)=>lerp(v,q.b[i],t))});
+function limb(A,B,len,s){
+  let dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy)||1;
+  if(d>2*len){B=[A[0]+dx/d*2*len,A[1]+dy/d*2*len];dx=B[0]-A[0];dy=B[1]-A[1];d=2*len}
+  const k=Math.sqrt(Math.max(0,len*len-d*d/4))*s;
+  return[A,[(A[0]+B[0])/2+dy/d*k,(A[1]+B[1])/2-dx/d*k],B];
+}
+function figure(ex,part,beat){
+  const [,fr,d]=part,x=beat/d,i=Math.floor(x),f=x-i,t=Math.min(1,f/.7),e=t*t*(3-2*t),N=fr.length;
+  const p=mix(fr[((i-1)%N+N)%N],fr[(i%N+N)%N],e);
+  const sw=ex.side?1:13,hw=ex.side?1:7;
+  const tx=p.h[0]-p.n[0],ty=p.h[1]-p.n[1],tl=Math.hypot(tx,ty);
+  const sh=k=>[p.n[0]+k*sw,p.n[1]+4],hi=k=>[p.h[0]+k*hw,p.h[1]];
+  const line=(a,c,w)=>`<polyline points="${a.map(q=>q.map(v=>v.toFixed(1)).join()).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ink="#21122B",cr="#FFF8EA",out=a=>line(a,ink,13)+line(a,cr,7);
+  const la=limb(sh(-1),p.lh,25,p.b[0]),ra=limb(sh(1),p.rh,25,p.b[1]),ll=limb(hi(-1),p.lf,38,p.b[2]),rl=limb(hi(1),p.rf,38,p.b[3]);
+  const head=[p.n[0]-tx/tl*20,p.n[1]-ty/tl*20];
+  let s=line([[10,193],[190,193]],ink,3);
+  if(ex.rope){const y=112-128*Math.cos((beat%1)*2*Math.PI+Math.PI);s+=`<path d="M${la[2]} C${la[2][0]-34},${y} ${ra[2][0]+34},${y} ${ra[2]}" fill="none" stroke="${ink}" stroke-width="3"/>`}
+  s+=line(rl,ink,12)+(ex.side?line(ra,ink,12):"");
+  s+=out(ll);
+  s+=ex.side?line([p.n,p.h],ink,22):`<path d="M${sh(-1)} L${sh(1)} L${hi(1)} L${hi(-1)}Z" fill="${ink}" stroke="${ink}" stroke-width="13" stroke-linejoin="round"/>`;
+  s+=`<circle cx="${head[0].toFixed(1)}" cy="${head[1].toFixed(1)}" r="12.5" fill="${ink}"/>`;
+  return s+(ex.side?"":line(ra,ink,12))+out(la);
+}
+
+/* ---------- Ton ---------- */
+let ac;
+function beep(f,len=.12){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+function say(t){if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";u.rate=1.1;speechSynthesis.speak(u)}
+
+/* ---------- Musik: eigene Datei oder Spotify ----------
+   M.pos ist die Stelle im Lied. Das Training richtet sich danach, damit der Drop sitzt. */
+let ctl=null,loaded=0,noMusic=false,st=null;
+const M={i:0,goal:0,on:false,playing:false,preview:false,pos:0,at:0,since:0,tries:0,want:false};
+const audio=new Audio();audio.preload="auto";
+const isFile=i=>!!SONGS[i].url,now=()=>performance.now();
+const hasMusic=i=>!noMusic&&(isFile(i)||!!ctl);
+function aim(g){Object.assign(M,{goal:g,on:false,playing:false,since:now(),tries:0})}
+function report(pos,playing){
+  if(playing&&!M.on&&!M.preview&&Math.abs(pos-M.goal)>2.5){ // noch nicht an der gewünschten Stelle
+    if(now()-M.since<1200)return;
+    if(M.tries<3){M.tries++;M.since=now();return seekRaw(M.goal)}
+  }
+  M.pos=pos;M.at=now();M.playing=playing;if(playing)M.on=true;
+}
+function seekRaw(g){if(isFile(M.i))audio.currentTime=g;else ctl?.seek(Math.round(g))}
+function mStart(i,g){ // Lied i ab Sekunde g spielen
+  M.i=i;M.preview=false;M.want=true;
+  if(isFile(i)){
+    ctl?.pause();aim(g);
+    if(audio.src!==SONGS[i].url)audio.src=SONGS[i].url;
+    if(audio.readyState)audio.currentTime=g;else audio.onloadedmetadata=()=>{audio.currentTime=M.goal;audio.onloadedmetadata=null};
+    audio.play().catch(()=>{});
+  }else{
+    audio.pause();aim(Math.round(g));
+    if(!ctl)return;
+    if(loaded!==i){loaded=i;ctl.loadUri(SONGS[i].uri,false,M.goal)}else ctl.seek(M.goal);
+    ctl.play();
+    // play() beginnt bei manchen Versionen vorne, report() springt dann an die richtige Stelle
+    clearTimeout(mStart.r);mStart.r=setTimeout(()=>{if(!M.on&&M.want)ctl.resume()},2000);
+  }
+}
+function mSeek(g){if(!M.on){return mStart(M.i,g)}aim(isFile(M.i)?g:Math.ceil(g));seekRaw(M.goal)}
+function mPause(){M.want=false;M.playing=false;clearTimeout(mStart.r);audio.pause();ctl?.pause()}
+function mResume(){M.want=true;isFile(M.i)?audio.play().catch(()=>{}):ctl?.resume()}
+function mPos(){return M.on&&M.playing&&!M.preview?M.pos+(now()-M.at)/1000:null}
+setInterval(()=>{if(isFile(M.i)&&M.want&&!audio.paused&&audio.readyState>2&&!audio.seeking)report(audio.currentTime,true)},100);
+audio.onended=audio.onwaiting=()=>M.playing=false;
+
+window.onSpotifyIframeApiReady=api=>api.createController($("embed"),{uri:SONGS[0].uri,width:"100%",height:80},c=>{
+  ctl=c;
+  c.addListener("playback_update",e=>{
+    const d=e.data;
+    if(isFile(M.i)||(d.playingURI&&d.playingURI!==SONGS[loaded].uri))return;
+    M.preview=d.duration>0&&d.duration<35000;
+    // Ohne Anmeldung gibt es nur eine kurze Vorschau: am Ende neu starten
+    if(M.preview&&d.isPaused&&M.on&&M.want&&(d.position===0||d.position>=d.duration-300)){c.restart();return}
+    if(M.i===loaded)report(d.position/1000,!d.isPaused&&!d.isBuffering&&d.position>0);
+  });
+});
+{const s=document.createElement("script");s.src="https://open.spotify.com/embed/iframe-api/v1";s.async=true;s.onerror=()=>{$("embed").textContent="Spotify ist nicht erreichbar. Eigene Musikdateien und das Training funktionieren trotzdem."};document.head.append(s)}
+
+/* Eigene Dateien bleiben im Browser auf diesem Gerät (IndexedDB) */
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open("aerobic",1);r.onupgradeneeded=()=>r.result.createObjectStore("songs");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function dbDo(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction("songs",mode),q=fn(t.objectStore("songs"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
+function setFile(i,f){const s=SONGS[i];if(s.url)URL.revokeObjectURL(s.url);s.url=f?URL.createObjectURL(f):null;s.file=f?f.name:null}
+
+/* ---------- Ablauf ----------
+   st.T = Sekunden seit Beginn der 1. Übung des Lieds (negativ im Vorlauf) */
+let raf,lock,taps=[];
+const idx=()=>st.song*PER+st.ex;
+// Stelle im Lied, an der Übung 1 beginnt. Ohne Drop: kurz nach Liedanfang
+const workStart=i=>{const s=SONGS[i];return s.drop===null?(i?4:5):Math.max(3,s.drop-(s.at-1)*secs)};
+const tooEarly=i=>SONGS[i].drop!==null&&SONGS[i].drop-(SONGS[i].at-1)*secs<3;
+async function wake(){try{lock=await navigator.wakeLock?.request("screen")}catch{}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&st)wake()});
+function show(id){for(const k of["home","play","done"])$(k).hidden=k!==id;scrollTo(0,0)}
+function color(c){document.body.style.background=c;document.querySelector("meta[name=theme-color]").content=c}
+const SILENT="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==";
+
+function begin(){
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  if(SONGS.some(s=>s.url)&&!isFile(0)){audio.src=SILENT;audio.play().catch(()=>{})} // Ton für spätere Lieder freischalten
+  noMusic=false;test=null;show("play");wake();
+  st={last:now(),paused:false};
+  ready(0,0);cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function ready(song,ex){
+  const w=workStart(song),from=ex*secs,goal=Math.max(0,Math.round(w+from-5));
+  Object.assign(st,{song,ex,phase:"ready",begin:from,T:goal-w,tick:-1,held:now(),anchor:SONGS[song].drop===null?0:SONGS[song].drop-w});
+  color(SONGS[song].c);taps=[];
+  if(hasMusic(song))mStart(song,goal);
+  say((song?"Nächstes Lied. ":"Mach dich bereit. ")+(EX[idx()].say||EX[idx()].n));
+  paint();
+}
+function work(ex){Object.assign(st,{ex,phase:"work",tick:-1});beep(880,.3);paint()}
+function go(d){ // Übung vor oder zurück, die Musik springt mit
+  let i=idx()+d;
+  if(d<0&&(st.T-st.ex*secs>3||i<0))i=idx();
+  if(i>=EX.length)return finish();
+  const s=Math.floor(i/PER),ex=i%PER;
+  if(st.paused)pause();
+  if(s!==st.song)return ready(s,ex);
+  st.T=st.begin=ex*secs;
+  if(hasMusic(s)&&!M.preview){mSeek(workStart(s)+st.T);st.T=Math.max(st.T,M.goal-workStart(s))}
+  work(ex);say(EX[i].say||EX[i].n);
+}
+function stop(){cancelAnimationFrame(raf);st=null;mPause();window.speechSynthesis?.cancel();lock?.release?.();lock=null;$("play").classList.remove("drop")}
+function finish(){stop();color("#FFB020");show("done");beep(1040,.6);say("Geschafft!")}
+function pause(){
+  st.paused=!st.paused;$("pause").textContent=st.paused?"Weitermachen":"Pause";
+  if(hasMusic(st.song))st.paused?mPause():mResume();
+  st.last=now();
+}
+function paint(){
+  const s=SONGS[st.song],n=EX[idx()+1],last=st.ex===PER-1;
+  $("track").textContent=`Lied ${st.song+1} von 3: ${s.t}`;
+  $("name").textContent=EX[idx()].n;
+  $("pause").textContent=st.paused?"Weitermachen":"Pause";
+  $("next").textContent=st.phase==="ready"?(st.song?"Nächstes Lied, gleich geht’s weiter":"Mach dich bereit"):n?(last?"Danach neues Lied: ":"Danach: ")+n.n:"Letzte Übung!";
+  $("bar").innerHTML=Array.from({length:PER},()=>"<i><b></b></i>").join("");
+}
+function loop(){
+  if(!st)return;
+  raf=requestAnimationFrame(loop);
+  const n=now(),dt=Math.min(1,(n-st.last)/1000);st.last=n;
+  if(st.paused)return;
+  const s=SONGS[st.song],w=workStart(st.song);
+  const hold=st.phase==="ready"&&hasMusic(st.song)&&!M.on;
+  if(!hold){
+    const p=mPos();
+    if(p===null||noMusic)st.T+=dt;
+    else{const diff=p-w-(st.T+dt);st.T=Math.abs(diff)>1.5?p-w:st.T+dt*Math.max(.3,Math.min(2,1+diff*2))}
+  }
+  note(hold&&n-st.held>4000);
+  if(st.phase==="ready"){if(st.T>=st.begin)work(st.ex)}
+  if(st.phase==="work"){
+    const x=Math.floor(st.T/secs);
+    if(x>=PER){st.song<SONGS.length-1?ready(st.song+1,0):finish();return}
+    if(x>=0&&x!==st.ex)work(x);
+  }
+  const off=st.T-st.ex*secs,left=st.phase==="ready"?st.begin-st.T:secs-off,tick=Math.ceil(left);
+  if(tick!==st.tick){
+    st.tick=tick;$("sec").textContent=hold?"":tick;
+    if(!hold&&tick<=3&&tick>0)beep(560);
+    if(st.phase==="work"&&tick===3&&st.ex<PER-1)say(EX[idx()+1].say||EX[idx()+1].n);
+  }
+  $("play").classList.toggle("drop",s.drop!==null&&!noMusic&&!M.preview&&Math.abs(st.T+w-s.drop-.4)<.4);
+  const beat=(st.T-st.anchor)*s.bpm/60,from=Math.round((st.ex*secs-st.anchor)*s.bpm/60/8)*8,b=beat-from;
+  const e=EX[idx()],k=st.phase==="ready"?0:e.half?+(off>=secs/2):e.every?Math.floor(Math.max(0,b)/e.every)%2:0;
+  const hint=e.parts[k][0]||e.h;if($("hint").textContent!==hint)$("hint").textContent=hint;
+  $("svg").innerHTML=figure(e,e.parts[k],b);
+  const c=((Math.floor(beat)%8)+8)%8;[...$("count").children].forEach((x,i)=>x.classList.toggle("on",i===c));
+  [...$("bar").children].forEach((x,i)=>x.firstChild.style.transform=`scaleX(${i<st.ex?1:i===st.ex&&st.phase==="work"?Math.max(0,Math.min(1,off/secs)):0})`);
+}
+let noteKey="";
+function note(wait){
+  const key=wait?"w":M.preview&&!noMusic?"p":"";
+  if(key===noteKey)return;noteKey=key;const m=$("msg");m.hidden=!key;
+  if(key==="w"){m.innerHTML=(isFile(st.song)?"<strong>Die Musikdatei startet nicht.</strong>":"<strong>Tippe unten im Spotify-Player auf Play.</strong> Dann startet die Übung.")+"<button>Ohne Musik weiter</button>";m.querySelector("button").onclick=()=>{noMusic=true;mPause()}}
+  if(key==="p")m.textContent="Nur Vorschau, der Drop passt so nicht. Melde dich in diesem Browser bei Spotify an oder nimm eine eigene Musikdatei.";
+}
+/* Tap: im Takt tippen. Der erste Tipp ist die 1, ab vier Tipps wird das Tempo gemessen. */
+function tap(){
+  if(!st||st.paused)return;
+  const n=now(),s=SONGS[st.song];
+  if(taps.length&&n-taps[taps.length-1]>2000)taps=[];
+  taps.push(n);const c=taps.length-1;
+  if(c>=3){const bpm=60000*c/(n-taps[0]);if(bpm>=60&&bpm<=200){s.bpm=Math.round(bpm*10)/10;store.set("bpm"+st.song,s.bpm)}}
+  st.anchor=st.T-c*60/s.bpm;
+  $("tap").textContent=c>=3?Math.round(s.bpm)+" BPM":String(c%8+1);
+  clearTimeout(tap.t);tap.t=setTimeout(()=>$("tap").textContent="Tap",2000);
+}
+
+/* ---------- Drop einstellen ---------- */
+let edit=-1,test=null;
+const fmt=x=>{x=Math.max(0,Math.round(x*10)/10);const m=Math.floor(x/60);return m+":"+(x-m*60).toFixed(1).padStart(4,"0").replace(".",",")};
+function editor(i){
+  const s=SONGS[i],has=s.drop!==null;
+  return`<details class="edit" data-i="${i}" ${edit===i?"open":""}><summary>${has?`Drop bei ${fmt(s.drop)} auf Übung ${s.at}`:"Musik und Drop einstellen"}</summary>
+  <p>Lied abspielen und genau beim Drop auf „Drop jetzt!“ tippen.</p>
+  <div class="pos" aria-live="off">0:00,0</div>
+  <div class="btns"><button data-a="back">−10 s</button><button data-a="play">Abspielen</button><button data-a="fwd">+10 s</button></div>
+  <div class="btns"><button class="hit" data-a="hit">Drop jetzt!</button></div>
+  ${has?`<p>Feinabstimmung: <strong>${fmt(s.drop)}</strong></p>
+  <div class="btns"><button data-a="-1">−1 s</button><button data-a="-0.1">−0,1</button><button data-a="0.1">+0,1</button><button data-a="1">+1 s</button></div>
+  <div class="btns"><button data-a="test">Drop testen</button><button data-a="clear">Löschen</button></div>
+  <p>Beim Drop beginnt Übung:</p>
+  <div class="seg">${[1,2,3,4,5].map(n=>`<button data-at="${n}" aria-pressed="${n===s.at}">${n}</button>`).join("")}</div>
+  ${tooEarly(i)?`<p class="warn">Der Drop kommt zu früh für Übung ${s.at}. Wähle eine frühere Übung.</p>`:""}`:""}
+  <p>${s.file?`Musik: ${s.file.replace(/[&<>"]/g,"")}`:"Musik: Spotify"}</p>
+  <div class="btns"><label>Eigene Datei<input type="file" accept="audio/*,.mp3,.m4a,.wav"></label>${s.file?'<button data-a="spotify">Spotify nehmen</button>':""}</div>
+  <p class="warn" data-warn hidden></p></details>`;
+}
+function warn(t){const w=document.querySelector(".edit[open] [data-warn]");if(w){w.textContent=t||"";w.hidden=!t}}
+$("songs").addEventListener("toggle",e=>{
+  const d=e.target;if(!d.matches?.(".edit"))return;const i=+d.dataset.i;
+  if(d.open&&edit!==i){edit=i;mPause();M.on=false;test=null;document.querySelectorAll(".edit").forEach(x=>{if(x!==d)x.open=false})}
+  else if(!d.open&&edit===i){edit=-1;mPause();test=null}
+},true);
+$("songs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const i=+b.closest(".edit").dataset.i,s=SONGS[i],a=b.dataset.a,save=()=>{store.set("drop"+i,s.drop);store.set("at"+i,s.at);home()};
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  noMusic=false;
+  const here=M.i===i&&M.on?M.pos+(M.playing?(now()-M.at)/1000:0):0;
+  if(b.dataset.at){s.at=+b.dataset.at;return save()}
+  if(["play","back","fwd","test"].includes(a)&&!hasMusic(i))return warn("Spotify ist noch nicht geladen. Prüfe die Verbindung oder nimm eine eigene Datei.");
+  if(a==="play"){test=null;M.i===i&&M.playing?mPause():M.i===i&&M.on?mResume():mStart(i,0)}
+  else if(a==="back"||a==="fwd"){test=null;const g=Math.max(0,here+(a==="back"?-10:10));M.i===i?mSeek(g):mStart(i,g)}
+  else if(a==="hit"){
+    if(M.preview)return warn("Spotify spielt nur die Vorschau, damit stimmt die Stelle nicht. Bitte anmelden oder eigene Datei nehmen.");
+    const p=M.i===i?mPos():null;if(p===null)return warn("Spiel zuerst das Lied ab.");
+    s.drop=Math.round(p*10)/10;save();
+  }
+  else if(a==="test"){test=s.drop;const g=Math.max(0,s.drop-4);M.i===i?mSeek(g):mStart(i,g)}
+  else if(a==="clear"){s.drop=null;save()}
+  else if(a==="spotify"){mPause();M.on=false;setFile(i,null);dbDo("readwrite",o=>o.delete(i)).catch(()=>{});s.drop=null;save()}
+  else if(+a){s.drop=Math.max(0,Math.round((s.drop+ +a)*10)/10);save()}
+});
+$("songs").addEventListener("change",async e=>{
+  const f=e.target.files?.[0];if(!f)return;const i=+e.target.closest(".edit").dataset.i;
+  mPause();M.on=false;setFile(i,f);SONGS[i].drop=null;store.set("drop"+i,null);home();
+  try{await dbDo("readwrite",o=>o.put(f,i))}catch{warn("Die Datei konnte nicht gespeichert werden. Sie gilt nur, bis du die Seite schließt.")}
+});
+setInterval(()=>{
+  if(st||edit<0)return;const box=document.querySelector(".edit[open]");if(!box)return;
+  const p=M.i===edit?mPos():null,el=box.querySelector(".pos");
+  box.querySelector("[data-a=play]").textContent=M.i===edit&&M.playing?"Pause":"Abspielen";
+  if(M.preview&&M.i===edit)warn("Spotify spielt nur die Vorschau. Melde dich in diesem Browser bei Spotify an oder nimm eine eigene Datei.");
+  if(p===null)return;
+  el.textContent=fmt(p);
+  if(test!==null&&p>=test&&p<test+3){test=null;beep(880,.3);el.textContent="DROP!";el.classList.add("flash");clearTimeout(warn.t);warn.t=setTimeout(()=>document.querySelectorAll(".flash").forEach(x=>x.classList.remove("flash")),700)}
+},50);
+
+/* ---------- Startseite ---------- */
+function home(){
+  const total=EX.length*secs+15;
+  $("sum").textContent=`3 Lieder, je 5 Übungen, ${secs} Sekunden pro Übung. Dauert etwa ${Math.round(total/60)} Minuten.`;
+  [...$("secs").children].forEach(b=>b.setAttribute("aria-pressed",+b.textContent===secs));
+  [...$("voice").children].forEach((b,i)=>b.setAttribute("aria-pressed",voice===(i===0)));
+  $("songs").innerHTML=SONGS.map((s,i)=>`<section class="song" style="--c:${s.c}"><h2>${s.t.replace("&","&amp;")}</h2><p>${s.a}</p><ol start="${i*PER+1}">${EX.slice(i*PER,i*PER+PER).map(e=>`<li>${e.n}</li>`).join("")}</ol>${editor(i)}</section>`).join("");
+}
+$("count").innerHTML=[1,2,3,4,5,6,7,8].map(n=>`<span>${n}</span>`).join("");
+$("secs").onclick=e=>{const v=+e.target.textContent;if(v&&e.target.tagName==="BUTTON"){secs=v;store.set("secs",v);home()}};
+$("voice").onclick=e=>{if(e.target.tagName==="BUTTON"){voice=e.target.textContent==="An";store.set("voice",voice);home()}};
+$("start").onclick=$("again").onclick=begin;
+$("pause").onclick=pause;$("skip").onclick=()=>go(1);$("prev").onclick=()=>go(-1);
+$("tap").onpointerdown=tap;$("tap").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tap()}};
+$("quit").onclick=()=>{stop();color("#FFB020");home();show("home")};
+addEventListener("keydown",e=>{if(!st||e.target.tagName==="BUTTON")return;if(e.key===" "){e.preventDefault();pause()}if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1)});
+home();
+Promise.all(SONGS.map((_,i)=>dbDo("readonly",o=>o.get(i)).then(f=>f&&setFile(i,f)))).then(()=>{if(!st)home()}).catch(()=>{});
+</script>
+</body>
+</html>
