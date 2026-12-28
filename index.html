@@ -92,6 +92,7 @@ footer>div{max-width:760px;margin:auto;height:80px}
   <div class="opts">
     <div class="row"><span>Sekunden pro Übung</span><div class="seg" id="secs"><button>10</button><button>15</button><button>20</button></div></div>
     <div class="row"><span>Übungen ansagen</span><div class="seg" id="voice"><button>An</button><button>Aus</button></div></div>
+    <div class="row"><span>Pieptöne</span><div class="seg" id="beeps"><button>An</button><button>Aus</button></div></div>
   </div>
   <section class="con" id="con"></section>
   <div class="songs" id="songs"></div>
@@ -196,7 +197,7 @@ const PER=5;
 /* ---------- Hilfen ---------- */
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem("aerobic."+k))??d}catch{return d}},set(k,v){try{localStorage.setItem("aerobic."+k,JSON.stringify(v))}catch{}}};
-let secs=store.get("secs",15),voice=store.get("voice",true);
+let secs=store.get("secs",15),voice=store.get("voice",true),beeps=store.get("beeps",true);
 SONGS.forEach((s,i)=>{s.bpm=store.get("bpm"+i,s.bpm);s.drop=store.get("drop"+i,null);s.at=store.get("at"+i,2)});
 
 /* ---------- Figur ---------- */
@@ -229,7 +230,7 @@ function figure(ex,part,beat){
 
 /* ---------- Ton ---------- */
 let ac;
-function beep(f,len=.12){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+function beep(f,len=.12){if(!ac||!beeps)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
 function say(t){if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";u.rate=1.1;speechSynthesis.speak(u)}
 
 /* ---------- Musik: eigene Datei oder Spotify ----------
@@ -554,11 +555,13 @@ function home(){
   $("sum").textContent=`3 Lieder, je 5 Übungen, ${secs} Sekunden pro Übung. Dauert etwa ${Math.round(total/60)} Minuten.`;
   [...$("secs").children].forEach(b=>b.setAttribute("aria-pressed",+b.textContent===secs));
   [...$("voice").children].forEach((b,i)=>b.setAttribute("aria-pressed",voice===(i===0)));
+  [...$("beeps").children].forEach((b,i)=>b.setAttribute("aria-pressed",beeps===(i===0)));
   $("songs").innerHTML=SONGS.map((s,i)=>`<section class="song" style="--c:${s.c}"><h2>${s.t.replace("&","&amp;")}</h2><p>${s.a}</p><ol start="${i*PER+1}">${EX.slice(i*PER,i*PER+PER).map(e=>`<li>${e.n}</li>`).join("")}</ol>${editor(i)}</section>`).join("");
 }
 $("count").innerHTML=[1,2,3,4,5,6,7,8].map(n=>`<span>${n}</span>`).join("");
 $("secs").onclick=e=>{const v=+e.target.textContent;if(v&&e.target.tagName==="BUTTON"){secs=v;store.set("secs",v);home()}};
 $("voice").onclick=e=>{if(e.target.tagName==="BUTTON"){voice=e.target.textContent==="An";store.set("voice",voice);home()}};
+$("beeps").onclick=e=>{if(e.target.tagName==="BUTTON"){beeps=e.target.textContent==="An";store.set("beeps",beeps);home()}};
 $("start").onclick=$("again").onclick=begin;
 $("pause").onclick=pause;$("skip").onclick=()=>go(1);$("prev").onclick=()=>go(-1);
 $("tap").onpointerdown=tap;$("tap").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tap()}};
