@@ -52,9 +52,16 @@ h1{font-size:clamp(56px,17vw,120px);line-height:.86;font-weight:800;letter-spaci
 .top button{text-decoration:underline;min-height:44px;margin:-10px 0;padding:0 4px}
 .stage{flex:1;min-height:0;display:flex;flex-direction:column}
 .fig{flex:1;min-height:0;position:relative}
+.con{background:var(--cream);border:2px solid var(--ink);border-radius:14px;padding:16px;margin-bottom:14px}
+.con h2{font-size:28px;line-height:1.05}.con ol{padding-left:22px;margin:10px 0}.con li{padding:4px 0}
+.con input{width:100%;min-height:48px;font:inherit;border:2px solid var(--ink);border-radius:10px;padding:0 12px;background:#fff;color:var(--ink)}
+.con code{font:15px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.con a{color:inherit;font-weight:700}
+.con .big{margin:12px 0 0;min-height:56px;font-size:24px}
+#msg a{display:block;font-weight:700;color:inherit;padding:10px 0}
+body.connected{--foot:0px}body.connected footer{display:none}
 .fig svg{width:100%;height:100%;display:block}
 #sec{position:absolute;right:0;top:0;font-size:clamp(76px,24vw,170px);line-height:.8;font-weight:800;font-variant-numeric:tabular-nums}
-.info{min-height:148px}
+.info{min-height:112px}
 #name{font-size:clamp(34px,9.6vw,64px);line-height:.95;font-weight:800;text-wrap:balance}
 #hint{margin-top:6px;font-size:21px}
 .count{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
@@ -86,6 +93,7 @@ footer>div{max-width:760px;margin:auto;height:80px}
     <div class="row"><span>Sekunden pro Übung</span><div class="seg" id="secs"><button>10</button><button>15</button><button>20</button></div></div>
     <div class="row"><span>Übungen ansagen</span><div class="seg" id="voice"><button>An</button><button>Aus</button></div></div>
   </div>
+  <section class="con" id="con"></section>
   <div class="songs" id="songs"></div>
 </main>
 
@@ -227,26 +235,94 @@ function say(t){if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel
 /* ---------- Musik: eigene Datei oder Spotify ----------
    M.pos ist die Stelle im Lied. Das Training richtet sich danach, damit der Drop sitzt. */
 let ctl=null,loaded=0,noMusic=false,st=null;
-const M={i:0,goal:0,on:false,playing:false,preview:false,pos:0,at:0,since:0,tries:0,want:false};
+const M={i:0,goal:0,on:false,playing:false,preview:false,pos:0,at:0,since:0,tries:0,want:false,gen:0};
 const audio=new Audio();audio.preload="auto";
 const isFile=i=>!!SONGS[i].url,now=()=>performance.now();
-const hasMusic=i=>!noMusic&&(isFile(i)||!!ctl);
-function aim(g){Object.assign(M,{goal:g,on:false,playing:false,since:now(),tries:0})}
+const hasMusic=i=>!noMusic&&(isFile(i)||!!tok||!!ctl);
+
+/* ---------- Spotify verbinden: steuert die Spotify-App über die Web-API (Premium nötig) ---------- */
+const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,"");
+let tok=store.get("tok",null),clientId=store.get("client",""),conErr="",conNote="",poll;
+const isCon=i=>!isFile(i)&&!!tok;
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const rnd=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
+async function login(id){
+  clientId=id;store.set("client",id);
+  const v=rnd(48),state=rnd(12);store.set("pkce",{v,state});
+  const h=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+  location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:id,response_type:"code",redirect_uri:REDIRECT,scope:"user-modify-playback-state user-read-playback-state",state,code_challenge_method:"S256",code_challenge:b64(h)});
+}
+function setTok(t){tok=t;store.set("tok",t);document.body.classList.toggle("connected",!!t)}
+async function token(body){
+  const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",body:new URLSearchParams({client_id:clientId,...body})});
+  if(!r.ok){const e=new Error("token");e.status=r.status;throw e}
+  const j=await r.json();setTok({a:j.access_token,r:j.refresh_token||tok?.r,x:Date.now()+(j.expires_in-60)*1000});
+}
+async function finishLogin(){
+  const q=new URLSearchParams(location.search);if(!q.has("state"))return;
+  const k=store.get("pkce",null);store.set("pkce",null);history.replaceState(null,"",REDIRECT);
+  if(!k||k.state!==q.get("state")||!q.get("code")){conNote="Die Anmeldung wurde abgebrochen. Versuch es noch einmal.";return}
+  try{await token({grant_type:"authorization_code",code:q.get("code"),redirect_uri:REDIRECT,code_verifier:k.v})}
+  catch{conNote="Spotify hat die Anmeldung abgelehnt. Prüfe Client ID und Redirect URI."}
+}
+let refreshing;
+async function api(method,path,body){
+  if(!tok)return{status:401};
+  if(Date.now()>tok.x){
+    try{await(refreshing=refreshing||token({grant_type:"refresh_token",refresh_token:tok.r}).finally(()=>refreshing=null))}
+    catch(e){if(e.status>=400&&e.status<500){setTok(null);conNote="Die Verbindung ist abgelaufen. Bitte neu verbinden.";if(!st){home();conBox()}}return{status:e.status||0}}
+  }
+  try{
+    const r=await fetch("https://api.spotify.com/v1/me/player"+path,{method,headers:{Authorization:"Bearer "+tok.a,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+    let j=null;try{j=await r.json()}catch{}
+    return{status:r.status,j};
+  }catch{return{status:0}}
+}
+const ERR={0:"Keine Verbindung zu Spotify.",401:"Bitte neu mit Spotify verbinden.",403:"Spotify lehnt ab. Dafür brauchst du Premium, und dein Konto muss in deiner Spotify-Entwickler-App freigeschaltet sein.",404:"Spotify-App nicht gefunden. Öffne sie, spiel kurz ein Lied an und komm zurück.",429:"Zu viele Anfragen an Spotify. Warte kurz."};
+async function conStart(i,g){
+  const gen=M.gen,body={uris:[SONGS[i].uri],position_ms:Math.round(g*1000)};conErr="";
+  let r=await api("PUT","/play",body);
+  if(r.status===404&&gen===M.gen){ // kein aktives Gerät: Handy suchen
+    const d=((await api("GET","/devices")).j?.devices||[]).filter(x=>x.id&&!x.is_restricted);
+    const dev=d.find(x=>x.is_active)||d.find(x=>x.type==="Smartphone")||d[0];
+    if(dev&&gen===M.gen)r=await api("PUT","/play?device_id="+encodeURIComponent(dev.id),body);
+  }
+  if(gen!==M.gen)return;
+  if(r.status>=300||!r.status)conErr=ERR[r.status]||"Spotify antwortet nicht richtig (Fehler "+r.status+").";
+  else conPoll(300);
+}
+function conPoll(ms){clearTimeout(poll);poll=setTimeout(async()=>{
+  if(!M.want||!isCon(M.i))return;
+  const gen=M.gen,t=now(),r=await api("GET","");
+  if(gen!==M.gen||!M.want)return;
+  const j=r.j;
+  if(r.status===200&&j?.item){
+    const pos=(j.progress_ms||0)/1000+(j.is_playing?(now()-t)/2000:0),u=SONGS[M.i].uri;
+    if(j.item.uri===u||j.item.linked_from?.uri===u||Math.abs(pos-M.goal-(now()-M.since)/1000)<4)report(pos,!!j.is_playing);
+    else M.playing=false;
+  }
+  conPoll(r.status===429?10000:M.on?2500:700);
+},ms)}
+function aim(g){Object.assign(M,{goal:g,on:false,playing:false,since:now(),tries:0,gen:M.gen+1})}
 function report(pos,playing){
-  if(playing&&!M.on&&!M.preview&&Math.abs(pos-M.goal)>2.5){ // noch nicht an der gewünschten Stelle
+  if(playing&&!M.on&&!M.preview&&Math.abs(pos-M.goal)>(isCon(M.i)?5:2.5)){ // noch nicht an der gewünschten Stelle
     if(now()-M.since<1200)return;
     if(M.tries<3){M.tries++;M.since=now();return seekRaw(M.goal)}
   }
   M.pos=pos;M.at=now();M.playing=playing;if(playing)M.on=true;
 }
-function seekRaw(g){if(isFile(M.i))audio.currentTime=g;else ctl?.seek(Math.round(g))}
+function seekRaw(g){if(isFile(M.i))audio.currentTime=g;else if(isCon(M.i))api("PUT","/seek?position_ms="+Math.round(g*1000)).then(()=>conPoll(300));else ctl?.seek(Math.round(g))}
 function mStart(i,g){ // Lied i ab Sekunde g spielen
-  M.i=i;M.preview=false;M.want=true;
+  if(M.want&&isCon(M.i)&&isFile(i))api("PUT","/pause");
+  M.i=i;M.preview=false;M.want=true;clearTimeout(poll);
+  try{if(navigator.audioSession)navigator.audioSession.type=isCon(i)?"ambient":"playback"}catch{} // Signaltöne sollen Spotify nicht stoppen
   if(isFile(i)){
     ctl?.pause();aim(g);
     if(audio.src!==SONGS[i].url)audio.src=SONGS[i].url;
     if(audio.readyState)audio.currentTime=g;else audio.onloadedmetadata=()=>{audio.currentTime=M.goal;audio.onloadedmetadata=null};
     audio.play().catch(()=>{});
+  }else if(isCon(i)){
+    audio.pause();ctl?.pause();aim(g);conStart(i,g);
   }else{
     audio.pause();aim(Math.round(g));
     if(!ctl)return;
@@ -256,9 +332,9 @@ function mStart(i,g){ // Lied i ab Sekunde g spielen
     clearTimeout(mStart.r);mStart.r=setTimeout(()=>{if(!M.on&&M.want)ctl.resume()},2000);
   }
 }
-function mSeek(g){if(!M.on){return mStart(M.i,g)}aim(isFile(M.i)?g:Math.ceil(g));seekRaw(M.goal)}
-function mPause(){M.want=false;M.playing=false;clearTimeout(mStart.r);audio.pause();ctl?.pause()}
-function mResume(){M.want=true;isFile(M.i)?audio.play().catch(()=>{}):ctl?.resume()}
+function mSeek(g){if(!M.on){return mStart(M.i,g)}aim(isFile(M.i)||isCon(M.i)?g:Math.ceil(g));seekRaw(M.goal)}
+function mPause(){if(M.want&&isCon(M.i)){M.gen++;clearTimeout(poll);api("PUT","/pause")}M.want=false;M.playing=false;clearTimeout(mStart.r);audio.pause();ctl?.pause()}
+function mResume(){M.want=true;if(isFile(M.i))audio.play().catch(()=>{});else if(isCon(M.i))api("PUT","/play").then(()=>conPoll(300));else ctl?.resume()}
 function mPos(){return M.on&&M.playing&&!M.preview?M.pos+(now()-M.at)/1000:null}
 setInterval(()=>{if(isFile(M.i)&&M.want&&!audio.paused&&audio.readyState>2&&!audio.seeking)report(audio.currentTime,true)},100);
 audio.onended=audio.onwaiting=()=>M.playing=false;
@@ -267,7 +343,7 @@ window.onSpotifyIframeApiReady=api=>api.createController($("embed"),{uri:SONGS[0
   ctl=c;
   c.addListener("playback_update",e=>{
     const d=e.data;
-    if(isFile(M.i)||(d.playingURI&&d.playingURI!==SONGS[loaded].uri))return;
+    if(isFile(M.i)||tok||(d.playingURI&&d.playingURI!==SONGS[loaded].uri))return;
     M.preview=d.duration>0&&d.duration<35000;
     // Ohne Anmeldung gibt es nur eine kurze Vorschau: am Ende neu starten
     if(M.preview&&d.isPaused&&M.on&&M.want&&(d.position===0||d.position>=d.duration-300)){c.restart();return}
@@ -371,10 +447,16 @@ function loop(){
 }
 let noteKey="";
 function note(wait){
-  const key=wait?"w":M.preview&&!noMusic?"p":"";
+  const con=isCon(st.song);if(st.phase==="ready"&&con&&conErr)wait=true;
+  const key=wait?"w"+(con?conErr:""):M.preview&&!noMusic&&!con?"p":"";
   if(key===noteKey)return;noteKey=key;const m=$("msg");m.hidden=!key;
-  if(key==="w"){m.innerHTML=(isFile(st.song)?"<strong>Die Musikdatei startet nicht.</strong>":"<strong>Tippe unten im Spotify-Player auf Play.</strong> Dann startet die Übung.")+"<button>Ohne Musik weiter</button>";m.querySelector("button").onclick=()=>{noMusic=true;mPause()}}
-  if(key==="p")m.textContent="Nur Vorschau, der Drop passt so nicht. Melde dich in diesem Browser bei Spotify an oder nimm eine eigene Musikdatei.";
+  if(key[0]==="w"){
+    m.innerHTML="<strong></strong>"+(con?'<a href="spotify:">Spotify öffnen</a><button data-r>Nochmal versuchen</button>':"")+"<button data-n>Ohne Musik weiter</button>";
+    m.firstChild.textContent=con?conErr||"Warte auf Spotify …":isFile(st.song)?"Die Musikdatei startet nicht.":"Tippe unten im Spotify-Player auf Play. Dann startet die Übung.";
+    m.querySelector("[data-n]").onclick=()=>{noMusic=true;mPause()};
+    if(con)m.querySelector("[data-r]").onclick=()=>ready(st.song,st.ex);
+  }
+  if(key==="p")m.textContent="Nur Vorschau, der Drop passt so nicht.";
 }
 /* Tap: im Takt tippen. Der erste Tipp ist die 1, ab vier Tipps wird das Tempo gemessen. */
 function tap(){
@@ -425,7 +507,7 @@ $("songs").addEventListener("click",e=>{
   if(a==="play"){test=null;M.i===i&&M.playing?mPause():M.i===i&&M.on?mResume():mStart(i,0)}
   else if(a==="back"||a==="fwd"){test=null;const g=Math.max(0,here+(a==="back"?-10:10));M.i===i?mSeek(g):mStart(i,g)}
   else if(a==="hit"){
-    if(M.preview)return warn("Spotify spielt nur die Vorschau, damit stimmt die Stelle nicht. Bitte anmelden oder eigene Datei nehmen.");
+    if(M.preview)return warn("Mit der Vorschau stimmt die Stelle nicht. Verbinde oben deine Spotify-App oder nimm eine eigene Datei.");
     const p=M.i===i?mPos():null;if(p===null)return warn("Spiel zuerst das Lied ab.");
     s.drop=Math.round(p*10)/10;save();
   }
@@ -443,13 +525,30 @@ setInterval(()=>{
   if(st||edit<0)return;const box=document.querySelector(".edit[open]");if(!box)return;
   const p=M.i===edit?mPos():null,el=box.querySelector(".pos");
   box.querySelector("[data-a=play]").textContent=M.i===edit&&M.playing?"Pause":"Abspielen";
-  if(M.preview&&M.i===edit)warn("Spotify spielt nur die Vorschau. Melde dich in diesem Browser bei Spotify an oder nimm eine eigene Datei.");
+  if(M.preview&&M.i===edit)warn("Der eingebaute Player spielt hier nur die Vorschau. Verbinde oben deine Spotify-App oder nimm eine eigene Datei.");
+  if(M.i===edit&&isCon(edit)&&conErr)warn(conErr);
   if(p===null)return;
   el.textContent=fmt(p);
   if(test!==null&&p>=test&&p<test+3){test=null;beep(880,.3);el.textContent="DROP!";el.classList.add("flash");clearTimeout(warn.t);warn.t=setTimeout(()=>document.querySelectorAll(".flash").forEach(x=>x.classList.remove("flash")),700)}
 },50);
 
 /* ---------- Startseite ---------- */
+function conBox(){
+  const c=$("con");
+  c.innerHTML=(tok?`<h2>Spotify ist verbunden</h2><p>Die Musik läuft über deine Spotify-App. Öffne sie vor dem Training einmal und spiel kurz ein Lied an.</p><div class="btns"><button id="off">Verbindung trennen</button></div>`
+  :`<h2>Spotify-App verbinden</h2><p>Für ganze Lieder auf dem iPhone. Du brauchst Spotify Premium.</p>
+  <details class="edit2" ${conNote||clientId?"open":""}><summary style="min-height:44px;font-weight:700;padding-top:10px">Einmal einrichten</summary><ol>
+  <li>Öffne das <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify-Dashboard</a> und tippe auf „Create app“. Name und Beschreibung sind egal.</li>
+  <li>Trag bei „Redirect URIs“ genau das ein:<br><code>${REDIRECT}</code><div class="btns"><button id="copy">Adresse kopieren</button></div></li>
+  <li>Hak „Web API“ an und speichere.</li>
+  <li>Kopiere die „Client ID“ und füg sie hier ein. Das „Client Secret“ brauchst du nicht.</li></ol>
+  <input id="cid" aria-label="Client ID" placeholder="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="big" id="link">Verbinden</button></details>`)+`<p id="conNote" style="margin-top:8px;font-weight:700"></p>`;
+  $("conNote").textContent=conNote;
+  if(tok){$("off").onclick=()=>{mPause();setTok(null);conNote="";home();conBox()};return}
+  $("cid").value=clientId;
+  $("copy").onclick=async e=>{try{await navigator.clipboard.writeText(REDIRECT);e.target.textContent="Kopiert"}catch{$("conNote").textContent="Bitte die Adresse von Hand kopieren."}};
+  $("link").onclick=()=>{const v=$("cid").value.trim();if(!/^[0-9a-f]{32}$/i.test(v)){$("conNote").textContent="Die Client ID hat 32 Zeichen, nur Ziffern und a bis f.";return}login(v)};
+}
 function home(){
   const total=EX.length*secs+15;
   $("sum").textContent=`3 Lieder, je 5 Übungen, ${secs} Sekunden pro Übung. Dauert etwa ${Math.round(total/60)} Minuten.`;
@@ -463,9 +562,10 @@ $("voice").onclick=e=>{if(e.target.tagName==="BUTTON"){voice=e.target.textConten
 $("start").onclick=$("again").onclick=begin;
 $("pause").onclick=pause;$("skip").onclick=()=>go(1);$("prev").onclick=()=>go(-1);
 $("tap").onpointerdown=tap;$("tap").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tap()}};
-$("quit").onclick=()=>{stop();color("#FFB020");home();show("home")};
+$("quit").onclick=()=>{stop();color("#FFB020");home();conBox();show("home")};
 addEventListener("keydown",e=>{if(!st||e.target.tagName==="BUTTON")return;if(e.key===" "){e.preventDefault();pause()}if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1)});
-home();
+setTok(tok);home();conBox();
+finishLogin().then(conBox);
 Promise.all(SONGS.map((_,i)=>dbDo("readonly",o=>o.get(i)).then(f=>f&&setFile(i,f)))).then(()=>{if(!st)home()}).catch(()=>{});
 </script>
 </body>

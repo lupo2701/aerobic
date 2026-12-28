@@ -12,9 +12,10 @@ python3 -m http.server
 
 ## Musik
 
-Pro Lied gibt es zwei Wege:
+Es gibt drei Wege:
 
-- **Spotify:** läuft über den eingebetteten Player. Ohne Anmeldung bei Spotify im selben Browser ist meist nur eine kurze Vorschau zu hören. Manche Handys verlangen, dass man einmal selbst im Player auf Play tippt.
+- **Spotify-App verbinden (Premium):** Die Seite steuert die Spotify-App auf dem Gerät. Die Einrichtung mit einer eigenen Client ID steht Schritt für Schritt auf der Startseite. Die Client ID und die Anmeldung bleiben im Browser.
+- **Eingebetteter Player:** läuft ohne Einrichtung, spielt auf dem iPhone aber nur eine kurze Vorschau, auch wenn man angemeldet ist.
 - **Eigene Datei:** eine Musikdatei vom Gerät wählen. Sie bleibt im Browser auf diesem Gerät und wird nicht hochgeladen.
 
 ## Drop einstellen
