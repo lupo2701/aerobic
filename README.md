@@ -24,7 +24,7 @@ Auf der Startseite beim Lied „Musik und Drop einstellen“ öffnen, das Lied a
 
 ## 8er-Takt
 
-Die Anzeige zählt von 1 bis 8. Als Startwert sind für alle Lieder 128 BPM eingetragen, das ist nicht gemessen. Mit „Tap“ auf der 1 beginnen und im Takt weitertippen: Ab vier Tipps wird das Tempo gemessen und auf dem Gerät gespeichert.
+Die Figur erreicht jede Pose genau auf dem Schlag. Hinterlegt sind 122, 137 und 145 BPM (Angaben von Tunebat). Die Zählung richtet sich nach dem Drop. Sitzt sie nicht, im Training mit „Tap“ auf der 1 beginnen und im Takt weitertippen: Ab vier Tipps wird die Lage gespeichert, ab 17 Tipps auch das Tempo korrigiert.
 
 ## Anpassen
 

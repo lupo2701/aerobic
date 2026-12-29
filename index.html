@@ -178,19 +178,19 @@ const EX=[
  {n:"Box Defense und High Knees",say:"Box Defense, dann High Knees",every:8,parts:[["Deckung hoch und wippen (8)",[box(-14),box(14)],1],["High Knees (8)",[high,highB],1]]},
  {n:"Hampelmänner mit Lat Pulls",h:"Mit Zwischensprung, Arme out & in",parts:[["",[latIn,latOut,latIn,latHop],1]]},
  {n:"Skater",h:"Weit von Seite zu Seite springen",parts:[["",both(skate,skateM),1]]},
- {n:"Liegestütz und Toe Touch",h:"Ein Liegestütz, dann Hand zum gegenüberliegenden Fuß",side:1,parts:[["",[up,down,up,toe,up,down,up,toe2],1]]},
+ {n:"Liegestütz und Toe Touch",h:"Ein Liegestütz, dann Hand zum gegenüberliegenden Fuß",side:1,parts:[["",[up,down,up,toe,up,down,up,toe2],2]]},
  {n:"Schwimmer",h:"Bauchlage, Arm und Bein diagonal heben",side:1,parts:[["",[sw1,sw2],1]]},
 
- {n:"L-Base",h:"Beine senkrecht hoch, Fußgelenke berühren",side:1,parts:[["",[L1,L2],1]]},
+ {n:"L-Base",h:"Beine senkrecht hoch, Fußgelenke berühren",side:1,parts:[["",[L1,L2],2]]},
  {n:"Mountain Climber",h:"Knie im Wechsel zur Brust",side:1,parts:[["",[mc1,mc2],1]]},
  {n:"Knie hoch, dann mit Kick",say:"Knie hoch mit Punch, danach mit Kick",half:1,parts:[["Zwischenhüpfer, Arme across (Punch)",both(kneeX,hopS),1],["Jetzt mit Kick!",both(kickX,hopS),1]]},
  {n:"Sidesteps",h:"Beine gebeugt, weite Schritte, Arme reach & pull",parts:[["",both(reach,pull),1]]},
  {n:"Skippings und Squat Jumps",say:"Skippings, dann zwei Squat Jumps",side:1,every:8,parts:[["Skippings (8)",[skip1,skip2],.5],["2 Squat Jumps (8)",[guardS,squat,jump,squat],1]]}
 ];
 const SONGS=[
- {t:"The Magic Key",a:"Trinix, One-T",uri:"spotify:track:6vHkJ4L8gqCwedvhXkSCsa",c:"#FFB020",bpm:128},
- {t:"Far From Home",a:"Timmy Trumpet, Vini Vici, Omiki",uri:"spotify:track:4u5gUi7D1SJy8vcn4eWhWb",c:"#FF7A86",bpm:128},
- {t:"Everytime We Touch (Hardwell & Maurice West Remix)",a:"Cascada, Maurice West",uri:"spotify:track:18rHGxr6QDiPieSTo7cUGL",c:"#55CDB4",bpm:128}
+ {t:"The Magic Key",a:"Trinix, One-T",uri:"spotify:track:6vHkJ4L8gqCwedvhXkSCsa",c:"#FFB020",bpm:122},
+ {t:"Far From Home",a:"Timmy Trumpet, Vini Vici, Omiki",uri:"spotify:track:4u5gUi7D1SJy8vcn4eWhWb",c:"#FF7A86",bpm:137},
+ {t:"Everytime We Touch (Hardwell & Maurice West Remix)",a:"Cascada, Maurice West",uri:"spotify:track:18rHGxr6QDiPieSTo7cUGL",c:"#55CDB4",bpm:145}
 ];
 const PER=5;
 
@@ -198,7 +198,7 @@ const PER=5;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem("aerobic."+k))??d}catch{return d}},set(k,v){try{localStorage.setItem("aerobic."+k,JSON.stringify(v))}catch{}}};
 let secs=store.get("secs",15),voice=store.get("voice",true),beeps=store.get("beeps",true);
-SONGS.forEach((s,i)=>{s.bpm=store.get("bpm"+i,s.bpm);s.drop=store.get("drop"+i,null);s.at=store.get("at"+i,2)});
+SONGS.forEach((s,i)=>{s.ref=s.bpm;s.bpm=store.get("tempo"+i,s.bpm);s.one=store.get("one"+i,null);s.drop=store.get("drop"+i,null);s.at=store.get("at"+i,2)});
 
 /* ---------- Figur ---------- */
 const lerp=(a,b,t)=>a+(b-a)*t,l2=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
@@ -210,8 +210,8 @@ function limb(A,B,len,s){
   return[A,[(A[0]+B[0])/2+dy/d*k,(A[1]+B[1])/2-dx/d*k],B];
 }
 function figure(ex,part,beat){
-  const [,fr,d]=part,x=beat/d,i=Math.floor(x),f=x-i,t=Math.min(1,f/.7),e=t*t*(3-2*t),N=fr.length;
-  const p=mix(fr[((i-1)%N+N)%N],fr[(i%N+N)%N],e);
+  const [,fr,d]=part,x=beat/d,i=Math.floor(x),f=x-i,t=Math.max(0,(f-.3)/.7),e=t*t*(3-2*t),N=fr.length;
+  const p=mix(fr[(i%N+N)%N],fr[((i+1)%N+N)%N],e);
   const sw=ex.side?1:13,hw=ex.side?1:7;
   const tx=p.h[0]-p.n[0],ty=p.h[1]-p.n[1],tl=Math.hypot(tx,ty);
   const sh=k=>[p.n[0]+k*sw,p.n[1]+4],hi=k=>[p.h[0]+k*hw,p.h[1]];
@@ -220,7 +220,7 @@ function figure(ex,part,beat){
   const la=limb(sh(-1),p.lh,25,p.b[0]),ra=limb(sh(1),p.rh,25,p.b[1]),ll=limb(hi(-1),p.lf,38,p.b[2]),rl=limb(hi(1),p.rf,38,p.b[3]);
   const head=[p.n[0]-tx/tl*20,p.n[1]-ty/tl*20];
   let s=line([[10,193],[190,193]],ink,3);
-  if(ex.rope){const y=112-128*Math.cos((beat%1)*2*Math.PI+Math.PI);s+=`<path d="M${la[2]} C${la[2][0]-34},${y} ${ra[2][0]+34},${y} ${ra[2]}" fill="none" stroke="${ink}" stroke-width="3"/>`}
+  if(ex.rope){const y=112-128*Math.cos(beat*2*Math.PI);s+=`<path d="M${la[2]} C${la[2][0]-34},${y} ${ra[2][0]+34},${y} ${ra[2]}" fill="none" stroke="${ink}" stroke-width="3"/>`}
   s+=line(rl,ink,12)+(ex.side?line(ra,ink,12):"");
   s+=out(ll);
   s+=ex.side?line([p.n,p.h],ink,22):`<path d="M${sh(-1)} L${sh(1)} L${hi(1)} L${hi(-1)}Z" fill="${ink}" stroke="${ink}" stroke-width="13" stroke-linejoin="round"/>`;
@@ -269,9 +269,10 @@ async function finishLogin(){
 let refreshing;
 async function api(method,path,body){
   if(!tok)return{status:401};
+  if(Date.now()>tok.x)tok=store.get("tok",tok)||tok; // evtl. in einem anderen Tab erneuert
   if(Date.now()>tok.x){
     try{await(refreshing=refreshing||token({grant_type:"refresh_token",refresh_token:tok.r}).finally(()=>refreshing=null))}
-    catch(e){if(e.status>=400&&e.status<500){setTok(null);conNote="Die Verbindung ist abgelaufen. Bitte neu verbinden.";if(!st){home();conBox()}}return{status:e.status||0}}
+    catch(e){if(e.status===400||e.status===401){setTok(null);conNote="Die Verbindung ist abgelaufen. Bitte neu verbinden.";if(!st){home();conBox()}}return{status:e.status||0}}
   }
   try{
     const r=await fetch("https://api.spotify.com/v1/me/player"+path,{method,headers:{Authorization:"Bearer "+tok.a,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
@@ -366,7 +367,7 @@ const idx=()=>st.song*PER+st.ex;
 const workStart=i=>{const s=SONGS[i];return s.drop===null?(i?4:5):Math.max(3,s.drop-(s.at-1)*secs)};
 const tooEarly=i=>SONGS[i].drop!==null&&SONGS[i].drop-(SONGS[i].at-1)*secs<3;
 async function wake(){try{lock=await navigator.wakeLock?.request("screen")}catch{}}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&st)wake()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden||!st)return;wake();if(st.phase==="ready"&&!st.paused&&conErr&&!noMusic&&isCon(st.song))ready(st.song,st.ex)});
 function show(id){for(const k of["home","play","done"])$(k).hidden=k!==id;scrollTo(0,0)}
 function color(c){document.body.style.background=c;document.querySelector("meta[name=theme-color]").content=c}
 const SILENT="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==";
@@ -380,7 +381,7 @@ function begin(){
 }
 function ready(song,ex){
   const w=workStart(song),from=ex*secs,goal=Math.max(0,Math.round(w+from-5));
-  Object.assign(st,{song,ex,phase:"ready",begin:from,T:goal-w,tick:-1,held:now(),anchor:SONGS[song].drop===null?0:SONGS[song].drop-w});
+  Object.assign(st,{song,ex,phase:"ready",begin:from,T:goal-w,tick:-1,held:now(),anchor:(SONGS[song].one??SONGS[song].drop??w)-w});
   color(SONGS[song].c);taps=[];
   if(hasMusic(song))mStart(song,goal);
   say((song?"Nächstes Lied. ":"Mach dich bereit. ")+(EX[idx()].say||EX[idx()].n));
@@ -459,14 +460,19 @@ function note(wait){
   }
   if(key==="p")m.textContent="Nur Vorschau, der Drop passt so nicht.";
 }
-/* Tap: im Takt tippen. Der erste Tipp ist die 1, ab vier Tipps wird das Tempo gemessen. */
+/* Tap: im Takt tippen, der erste Tipp ist die 1. Ab vier Tipps wird die Lage im Lied gespeichert,
+   ab 17 Tipps auch das Tempo korrigiert, falls es klar vom hinterlegten abweicht. */
 function tap(){
   if(!st||st.paused)return;
-  const n=now(),s=SONGS[st.song];
-  if(taps.length&&n-taps[taps.length-1]>2000)taps=[];
-  taps.push(n);const c=taps.length-1;
-  if(c>=3){const bpm=60000*c/(n-taps[0]);if(bpm>=60&&bpm<=200){s.bpm=Math.round(bpm*10)/10;store.set("bpm"+st.song,s.bpm)}}
-  st.anchor=st.T-c*60/s.bpm;
+  const s=SONGS[st.song],p=noMusic?null:mPos(),t=p===null?st.T:p-workStart(st.song);
+  if(taps.length&&(t-taps[taps.length-1]>2||t<=taps[taps.length-1]))taps=[];
+  taps.push(t);const c=taps.length-1;
+  if(c>=3){
+    const raw=60*c/(t-taps[0]);
+    if(raw>=60&&raw<=200&&(Math.abs(raw/s.bpm-1)>.03||(c>=16&&Math.abs(raw-s.bpm)>.6)))s.bpm=Math.abs(raw/s.ref-1)<.03&&c<16?s.ref:Math.round(raw);
+  }
+  st.anchor=taps.reduce((a,x,k)=>a+x-k*60/s.bpm,0)/taps.length;
+  if(c>=3&&p!==null){s.one=st.anchor+workStart(st.song);store.set("one"+st.song,s.one);store.set("tempo"+st.song,s.bpm)}
   $("tap").textContent=c>=3?Math.round(s.bpm)+" BPM":String(c%8+1);
   clearTimeout(tap.t);tap.t=setTimeout(()=>$("tap").textContent="Tap",2000);
 }
@@ -514,12 +520,12 @@ $("songs").addEventListener("click",e=>{
   }
   else if(a==="test"){test=s.drop;const g=Math.max(0,s.drop-4);M.i===i?mSeek(g):mStart(i,g)}
   else if(a==="clear"){s.drop=null;save()}
-  else if(a==="spotify"){mPause();M.on=false;setFile(i,null);dbDo("readwrite",o=>o.delete(i)).catch(()=>{});s.drop=null;save()}
+  else if(a==="spotify"){mPause();M.on=false;setFile(i,null);dbDo("readwrite",o=>o.delete(i)).catch(()=>{});s.drop=null;s.one=null;store.set("one"+i,null);save()}
   else if(+a){s.drop=Math.max(0,Math.round((s.drop+ +a)*10)/10);save()}
 });
 $("songs").addEventListener("change",async e=>{
   const f=e.target.files?.[0];if(!f)return;const i=+e.target.closest(".edit").dataset.i;
-  mPause();M.on=false;setFile(i,f);SONGS[i].drop=null;store.set("drop"+i,null);home();
+  mPause();M.on=false;setFile(i,f);SONGS[i].drop=null;store.set("drop"+i,null);SONGS[i].one=null;store.set("one"+i,null);home();
   try{await dbDo("readwrite",o=>o.put(f,i))}catch{warn("Die Datei konnte nicht gespeichert werden. Sie gilt nur, bis du die Seite schließt.")}
 });
 setInterval(()=>{
